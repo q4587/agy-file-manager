@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildFallbackText, startExplorerServer } from '../lib/web-ui.mjs';
+import { probeCdpStatus, selectTargetPage } from '../lib/cdp-inserter.mjs';
+
+test('explorer HTTP API enforces token and handles tree, preview, insert, cdp-status, and relaunch', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'agy-fm-web-'));
+  const ws = join(base, 'ws');
+  mkdirSync(ws, { recursive: true });
+  writeFileSync(join(ws, 'hello.txt'), 'line1\nline2\n');
+
+  const insertedCalls = [];
+  let relaunchCalls = 0;
+  const srv = await startExplorerServer({
+    port: 0,
+    token: 'secret-token-123',
+    defaultRoot: ws,
+    cdpStatusProvider: async () => ({
+      cdpReady: false,
+      port: 0,
+      reason: 'port-file-missing',
+      powertoolsEnabled: true,
+      manualCommand: 'open -a "Antigravity" --args --remote-debugging-port=0'
+    }),
+    relauncher: async () => {
+      relaunchCalls++;
+      return { scheduled: true, reason: 'scheduled' };
+    },
+    inserter: async (payload, ctx) => {
+      insertedCalls.push({ payload, ctx });
+      return { ok: true, mode: payload.mode, name: payload.name };
+    }
+  });
+
+  try {
+    const baseUrl = `http://127.0.0.1:${srv.port}`;
+
+    const health = await fetch(`${baseUrl}/api/health`).then(r => r.json());
+    assert.equal(health.ok, true);
+
+    const unauth = await fetch(`${baseUrl}/api/tree?root=${encodeURIComponent(ws)}`);
+    assert.equal(unauth.status, 401);
+
+    const cdpStatus = await fetch(`${baseUrl}/api/cdp-status`, {
+      headers: { 'X-Sidecar-Token': 'secret-token-123' }
+    }).then(r => r.json());
+    assert.equal(cdpStatus.cdpReady, false);
+    assert.equal(cdpStatus.powertoolsEnabled, true);
+
+    const relaunch = await fetch(`${baseUrl}/api/relaunch`, {
+      method: 'POST',
+      headers: { 'X-Sidecar-Token': 'secret-token-123' },
+      body: '{}'
+    }).then(r => r.json());
+    assert.equal(relaunch.scheduled, true);
+    assert.equal(relaunchCalls, 1);
+
+    const treeRes = await fetch(`${baseUrl}/api/tree?root=${encodeURIComponent(ws)}`, {
+      headers: { 'X-Sidecar-Token': 'secret-token-123' }
+    });
+    assert.equal(treeRes.status, 200);
+    const treeData = await treeRes.json();
+    assert.equal(treeData.entries[0].name, 'hello.txt');
+
+    const prevRes = await fetch(`${baseUrl}/api/preview?root=${encodeURIComponent(ws)}&path=hello.txt`, {
+      headers: { 'X-Sidecar-Token': 'secret-token-123' }
+    });
+    const prevData = await prevRes.json();
+    assert.equal(prevData.kind, 'text');
+    assert.deepEqual(prevData.lines, ['line1', 'line2']);
+
+    const insRes = await fetch(`${baseUrl}/api/insert`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sidecar-Token': 'secret-token-123'
+      },
+      body: JSON.stringify({
+        root: ws,
+        path: 'hello.txt',
+        conversationId: 'conv-42',
+        startLine: 1,
+        endLine: 2
+      })
+    });
+    assert.equal(insRes.status, 200);
+    const insData = await insRes.json();
+    assert.equal(insData.ok, true);
+    assert.equal(insertedCalls.length, 1);
+    assert.equal(insertedCalls[0].ctx.conversationId, 'conv-42');
+    assert.equal(insertedCalls[0].payload.startLine, 1);
+    assert.equal(insertedCalls[0].payload.endLine, 2);
+  } finally {
+    await srv.close();
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('insert returns 503 with fallbackText when CDP is unavailable', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'agy-fm-fb-'));
+  const ws = join(base, 'ws');
+  mkdirSync(ws, { recursive: true });
+  writeFileSync(join(ws, 'app.js'), 'a\nb\nc\n');
+
+  const srv = await startExplorerServer({
+    port: 0,
+    token: 'tok',
+    inserter: async () => {
+      const err = new Error('未检测到调试端口');
+      err.code = 'CDP_UNAVAILABLE';
+      throw err;
+    }
+  });
+
+  try {
+    const res = await fetch(`http://127.0.0.1:${srv.port}/api/insert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': 'tok' },
+      body: JSON.stringify({ root: ws, path: 'app.js', startLine: 2, endLine: 3 })
+    });
+    assert.equal(res.status, 503);
+    const data = await res.json();
+    assert.equal(data.code, 'CDP_UNAVAILABLE');
+    assert.equal(data.fallbackText, '@app.js#L2-L3');
+  } finally {
+    await srv.close();
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('buildFallbackText and probeCdpStatus handle missing port file and snippets', async () => {
+  assert.equal(buildFallbackText({ relPath: 'a/b.ts' }), '@a/b.ts');
+  assert.equal(buildFallbackText({ relPath: 'a/b.ts', startLine: 5, endLine: 5 }), '@a/b.ts#L5');
+  assert.equal(buildFallbackText({ mode: 'snippet', text: '```js\nx\n```' }), '```js\nx\n```');
+
+  const status = await probeCdpStatus({ portFile: '/tmp/nonexistent-devtools-port-file-xyz', home: '/tmp/nonexistent-home-xyz' });
+  assert.equal(status.cdpReady, false);
+  assert.equal(status.reason, 'port-file-missing');
+  assert.equal(status.powertoolsEnabled, false);
+});
+
+test('selectTargetPage prefers exact conversation hub page', () => {
+  const pages = [
+    { type: 'page', title: 'Antigravity', url: 'https://127.0.0.1:1234/c/other-id', webSocketDebuggerUrl: 'ws://1' },
+    { type: 'page', title: 'Antigravity', url: 'https://127.0.0.1:1234/c/target-id', webSocketDebuggerUrl: 'ws://2' }
+  ];
+  const picked = selectTargetPage(pages, 'target-id');
+  assert.equal(picked.webSocketDebuggerUrl, 'ws://2');
+});
