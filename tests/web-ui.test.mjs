@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFallbackText, renderExplorerHtml, startExplorerServer } from '../lib/web-ui.mjs';
+import { SHARED_UI_HELPERS_SOURCE } from '../lib/ui-assets.mjs';
 import { probeCdpStatus, selectTargetPage } from '../lib/cdp-inserter.mjs';
 
 test('explorer HTTP API enforces token and handles tree, preview, insert, cdp-status, and relaunch', async () => {
@@ -180,6 +181,29 @@ test('renderExplorerHtml embeds valid shared UI script and SVG brand markers', (
   assert.ok(scripts.length >= 1);
   for (const [, code] of scripts) {
     assert.doesNotThrow(() => new Function(code));
+  }
+});
+
+test('shared highlightCodeLine highlights JS/Vue/JSON cleanly and skips >2000 char lines', () => {
+  const prevUi = globalThis.__agyFileManagerUi;
+  delete globalThis.__agyFileManagerUi;
+  try {
+    new Function(SHARED_UI_HELPERS_SOURCE)();
+    const ui = globalThis.__agyFileManagerUi;
+    assert.match(ui.highlightCodeLine('const x = fn("hi");', '.ts'), /agy-fm-tok-kw/);
+    assert.match(ui.highlightCodeLine('const x = fn("hi");', '.ts'), /agy-fm-tok-fn/);
+    assert.match(ui.highlightCodeLine('<div class="a">', '.vue'), /agy-fm-tok-tag/);
+    // Ensure string containing "false" in JSON is not nested with tok-num span
+    const jsonHtml = ui.highlightCodeLine('  "status": "false",', '.json');
+    assert.match(jsonHtml, /agy-fm-tok-key/);
+    assert.match(jsonHtml, /agy-fm-tok-str/);
+    assert.doesNotMatch(jsonHtml, /agy-fm-tok-num/);
+    // Long single-line protection
+    const longHtml = ui.highlightCodeLine('const a = 1;'.repeat(300), '.js');
+    assert.doesNotMatch(longHtml, /agy-fm-tok-/);
+  } finally {
+    if (prevUi) globalThis.__agyFileManagerUi = prevUi;
+    else delete globalThis.__agyFileManagerUi;
   }
 });
 

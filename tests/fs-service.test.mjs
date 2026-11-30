@@ -70,6 +70,11 @@ test('readPreview detects markdown, text truncation, images, and binary files', 
     const trunc = readPreview(ws, 'src/app.js', { maxTextBytes: 10 });
     assert.equal(trunc.kind, 'text');
     assert.equal(trunc.truncated, true);
+    assert.equal(trunc.hasMoreBytes, true);
+    const nextChunk = readPreview(ws, 'src/app.js', { maxTextBytes: 100, offset: trunc.nextOffset });
+    assert.equal(nextChunk.kind, 'text');
+    assert.equal(nextChunk.hasMoreBytes, false);
+    assert.equal(trunc.text + nextChunk.text, 'const a = 1;\nconst b = 2;\nconsole.log(a + b);\n');
 
     const img = readPreview(ws, 'src/logo.png');
     assert.equal(img.kind, 'image');

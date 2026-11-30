@@ -10,6 +10,7 @@ import {
   createEntry,
   duplicateEntry,
   prepareDiffAttach,
+  readFormattedJsonPage,
   readGitDiff,
   renameEntry,
   searchContent,
@@ -147,6 +148,35 @@ test('copyFileToSystemClipboard supports single file/folder and multiple paths',
     assert.equal(multiRes.count, 2);
     assert.equal(multiRes.paths.length, 2);
     assert.match(calls[1].args.join(' '), /NSFilenamesPboardType/);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('readFormattedJsonPage formats and paginates large (>2MB) minified JSON quickly', () => {
+  const base = mkdtempSync(join(tmpdir(), 'agy-fm-bigjson-'));
+  const ws = join(base, 'ws');
+  mkdirSync(ws, { recursive: true });
+  const bigObj = { items: Array.from({ length: 45000 }, (_, i) => ({ id: i, flag: i % 2 === 0, name: `item-${i}-abcdefg` })) };
+  const raw = JSON.stringify(bigObj);
+  assert.ok(Buffer.byteLength(raw, 'utf8') > 2 * 1024 * 1024);
+  writeFileSync(join(ws, 'large.json'), raw);
+
+  try {
+    const t0 = performance.now();
+    const page1 = readFormattedJsonPage(ws, 'large.json', { lineOffset: 0, lineLimit: 200 });
+    const t1 = performance.now();
+    assert.equal(page1.ok, true);
+    assert.equal(page1.summary, 'Object (1 键)');
+    assert.equal(page1.lines.length, 200);
+    assert.equal(page1.hasMoreLines, true);
+    assert.equal(page1.hasPrevLines, false);
+
+    // Second call uses in-memory cache and should be sub-millisecond / tiny
+    const page2 = readFormattedJsonPage(ws, 'large.json', { lineOffset: 200, lineLimit: 200 });
+    assert.equal(page2.hasPrevLines, true);
+    assert.equal(page2.lines.length, 200);
+    assert.ok(t1 - t0 < 2000);
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
