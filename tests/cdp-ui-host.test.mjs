@@ -58,6 +58,11 @@ test('handleRendererRpc dispatches fs and panel state methods', async () => {
     const got = await handleRendererRpc({ method: 'panel.getState', params: {} }, state);
     assert.equal(got.activeRoot, ws);
 
+    const iconBundle = await handleRendererRpc({ method: 'ui.iconTheme', params: {} }, state);
+    assert.ok(Object.keys(iconBundle.svgs || {}).length >= 200);
+    assert.equal(iconBundle.folderNames.src, 'folder-orange-code');
+    assert.equal(iconBundle.fileNames['package.json'], 'node');
+
     await assert.rejects(() => handleRendererRpc({ method: 'unknown.op' }, state), /未知方法/);
   } finally {
     rmSync(base, { recursive: true, force: true });

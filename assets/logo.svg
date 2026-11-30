@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect x="14" y="14" width="100" height="100" rx="24" fill="#18181B" stroke="#3F3F46" stroke-width="3"/>
-  <path d="M34 40C34 35.5817 37.5817 32 42 32H55L62 40H86C90.4183 40 94 43.5817 94 48V86C94 90.4183 90.4183 94 86 94H42C37.5817 94 34 90.4183 34 86V40Z" fill="#27272A" stroke="#52525B" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M46 56V78M46 62H58M46 76H62" stroke="#71717A" stroke-width="3.5" stroke-linecap="round"/>
-  <rect x="59" y="57" width="22" height="10" rx="3" fill="#6EA8FE"/>
-  <rect x="63" y="71" width="18" height="10" rx="3" fill="#F4F4F5"/>
-  <path d="M84 36L92 28M92 28H85M92 28V35" stroke="#6EA8FE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#2563EB"/>
+  <path d="M28 42C28 36.4772 32.4772 32 38 32H54L62 41H90C95.5228 41 100 45.4772 100 51V86C100 91.5228 95.5228 96 90 96H38C32.4772 96 28 91.5228 28 86V42Z" fill="#FFFFFF"/>
+  <path d="M46 54V78M46 61H58M46 76H60" stroke="#2563EB" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="61" y="56.5" width="23" height="9" rx="4.5" fill="#2563EB"/>
+  <rect x="63" y="71.5" width="21" height="9" rx="4.5" fill="#2563EB"/>
 </svg>

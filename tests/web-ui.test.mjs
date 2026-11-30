@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFallbackText, renderExplorerHtml, startExplorerServer } from '../lib/web-ui.mjs';
+import { getIconThemeBundle } from '../lib/icon-theme.mjs';
 import { SHARED_UI_HELPERS_SOURCE } from '../lib/ui-assets.mjs';
 import { probeCdpStatus, selectTargetPage } from '../lib/cdp-inserter.mjs';
 
@@ -219,6 +220,20 @@ test('shared highlightCodeLine highlights JS/Vue/JSON cleanly and skips >2000 ch
     // Long single-line protection
     const longHtml = ui.highlightCodeLine('const a = 1;'.repeat(300), '.js');
     assert.doesNotMatch(longHtml, /agy-fm-tok-/);
+    // Clean bright brand icon (not dark muddy block) and Antigravity IDE Symbols file/folder icons
+    const brandSvg = ui.brandIcon(18);
+    assert.match(brandSvg, /#2563EB/);
+    assert.doesNotMatch(brandSvg, /#18181B/);
+    const theme = getIconThemeBundle();
+    ui.setIconTheme(theme);
+    assert.equal(ui.hasIconTheme(), true);
+    const pkgSvg = ui.entryIcon({ name: 'package.json', isDirectory: false, ext: '.json' });
+    assert.match(pkgSvg, /width="15" height="15"/);
+    assert.notEqual(pkgSvg, ui.entryIcon({ name: 'unknown.bin', isDirectory: false, ext: '.bin' }));
+    assert.notEqual(
+      ui.entryIcon({ name: 'src', isDirectory: true }),
+      ui.entryIcon({ name: 'node_modules', isDirectory: true })
+    );
   } finally {
     if (prevUi) globalThis.__agyFileManagerUi = prevUi;
     else delete globalThis.__agyFileManagerUi;
