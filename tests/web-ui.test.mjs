@@ -65,6 +65,20 @@ test('explorer HTTP API enforces token and handles tree, preview, insert, cdp-st
     const treeData = await treeRes.json();
     assert.equal(treeData.entries[0].name, 'hello.txt');
 
+    const recentRes = await fetch(`${baseUrl}/api/recent?root=${encodeURIComponent(ws)}`, {
+      headers: { 'X-Sidecar-Token': 'secret-token-123' }
+    });
+    assert.equal(recentRes.status, 200);
+    const recentData = await recentRes.json();
+    assert.equal(recentData.recentFiles[0].name, 'hello.txt');
+
+    const appsRes = await fetch(`${baseUrl}/api/apps`, {
+      headers: { 'X-Sidecar-Token': 'secret-token-123' }
+    });
+    assert.equal(appsRes.status, 200);
+    const appsData = await appsRes.json();
+    assert.equal(appsData.apps.length, 3);
+
     const prevRes = await fetch(`${baseUrl}/api/preview?root=${encodeURIComponent(ws)}&path=hello.txt`, {
       headers: { 'X-Sidecar-Token': 'secret-token-123' }
     });

@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { listDir, prepareAttach, readPreview, searchFiles } from '../lib/fs-service.mjs';
+import { listDir, listRecentChanges, prepareAttach, readPreview, searchFiles } from '../lib/fs-service.mjs';
 
 function makeFixture() {
   const base = mkdtempSync(join(tmpdir(), 'agy-fm-fs-'));
@@ -106,5 +107,36 @@ test('prepareAttach produces mention, media, and snippet payloads', () => {
     assert.ok(media.base64.length > 0);
   } finally {
     cleanup();
+  }
+});
+
+test('listRecentChanges reports git status changes and mtime-ordered recent files', () => {
+  const base = mkdtempSync(join(tmpdir(), 'agy-fm-recent-'));
+  const ws = join(base, 'repo');
+  mkdirSync(join(ws, 'src'), { recursive: true });
+  writeFileSync(join(ws, 'README.md'), '# Init\n');
+  writeFileSync(join(ws, 'src', 'a.js'), 'const a = 1;\n');
+
+  try {
+    execFileSync('git', ['init'], { cwd: ws, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Test'], { cwd: ws, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: ws, stdio: 'ignore' });
+    execFileSync('git', ['add', '.'], { cwd: ws, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: ws, stdio: 'ignore' });
+
+    writeFileSync(join(ws, 'src', 'a.js'), 'const a = 2;\n');
+    writeFileSync(join(ws, 'src', 'b.js'), 'const b = 3;\n');
+    const older = new Date(Date.now() - 60000);
+    utimesSync(join(ws, 'README.md'), older, older);
+
+    const res = listRecentChanges(ws);
+    assert.equal(res.isGitRepo, true);
+    const byRel = new Map(res.gitChanges.map(x => [x.relPath, x]));
+    assert.equal(byRel.get('src/a.js')?.status, 'M');
+    assert.equal(byRel.get('src/b.js')?.status, 'U');
+    assert.ok(res.recentFiles.length >= 3);
+    assert.notEqual(res.recentFiles[res.recentFiles.length - 1].relPath, 'src/b.js');
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
 });

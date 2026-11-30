@@ -10,6 +10,8 @@ test('buildRendererSource generates syntactically valid browser script', () => {
   assert.match(src, /__agyFileManager/);
   assert.match(src, /agy-file-manager-titlebar-btn/);
   assert.match(src, /在文件树中打开/);
+  assert.match(src, /最近变动/);
+  assert.match(src, /在 VS Code 中打开/);
   assert.doesNotThrow(() => new Function(src));
 });
 
@@ -23,6 +25,12 @@ test('handleRendererRpc dispatches fs and panel state methods', async () => {
   try {
     const tree = await handleRendererRpc({ method: 'fs.tree', params: { root: ws, path: '' } }, state);
     assert.equal(tree.entries[0].name, 'index.ts');
+
+    const recent = await handleRendererRpc({ method: 'fs.recent', params: { root: ws } }, state);
+    assert.equal(recent.recentFiles[0].name, 'index.ts');
+
+    const apps = await handleRendererRpc({ method: 'app.list', params: {} }, state);
+    assert.equal(apps.apps.length, 3);
 
     const search = await handleRendererRpc({ method: 'fs.search', params: { root: ws, q: 'index' } }, state);
     assert.equal(search.results.length, 1);
