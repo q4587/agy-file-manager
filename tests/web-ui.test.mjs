@@ -199,7 +199,7 @@ test('shared highlightCodeLine highlights JS/Vue/JSON cleanly and skips >2000 ch
       'folder-tree', 'folder-open', 'search', 'refresh', 'folder-plus',
       'file-plus', 'close', 'chevron', 'insert', 'copy', 'duplicate',
       'paste', 'edit', 'trash', 'star', 'star-filled', 'locate', 'diff',
-      'check-square', 'eye', 'maximize', 'minimize'
+      'check-square', 'eye', 'maximize', 'minimize', 'settings'
     ];
     const fallbackSvg = ui.toolbarIcon('nonexistent-icon-xyz', 14);
     const seen = new Set();

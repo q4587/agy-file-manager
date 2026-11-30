@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { listFavorites, toggleFavorite } from '../lib/settings-store.mjs';
+import { getSettings, listFavorites, toggleFavorite, updateSettings } from '../lib/settings-store.mjs';
 import { createWorkspaceWatcher } from '../lib/fs-watcher.mjs';
 
 test('toggleFavorite persists favorites atomically under home plugin_data', () => {
@@ -28,6 +28,14 @@ test('toggleFavorite persists favorites atomically under home plugin_data', () =
     const removed = toggleFavorite(ws, { home: fakeHome });
     assert.equal(removed.favored, false);
     assert.equal(listFavorites({ home: fakeHome }).length, 0);
+
+    const defaults = getSettings({ home: fakeHome });
+    assert.equal(defaults.options.followProjectSwitch, true);
+    assert.equal(defaults.options.previewChunkKB, 128);
+    const updated = updateSettings({ previewChunkKB: 256, autoRefreshOnFsChange: false }, { home: fakeHome });
+    assert.equal(updated.options.previewChunkKB, 256);
+    assert.equal(updated.options.autoRefreshOnFsChange, false);
+    assert.equal(getSettings({ home: fakeHome }).options.previewChunkKB, 256);
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
