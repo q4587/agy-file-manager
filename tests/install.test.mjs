@@ -21,6 +21,7 @@ test('install and uninstall isolate agy-file-manager without touching agy-powert
     const installed = installFileManager({ home });
     assert.equal(installed.id, 'agy-file-manager');
     assert.ok(existsSync(join(installed.destination, 'plugin.json')));
+    assert.ok(existsSync(join(installed.destination, 'assets', 'logo.svg')));
     assert.ok(existsSync(join(installed.destination, 'sidecars', 'explorer', 'sidecar.json')));
 
     const cfgAfterInstall = JSON.parse(readFileSync(join(geminiCfgDir, 'config.json'), 'utf8'));

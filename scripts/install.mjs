@@ -11,6 +11,7 @@ const COPY_ITEMS = [
   'README.md',
   'install.sh',
   'uninstall.sh',
+  'assets',
   'lib',
   'sidecars',
   'scripts'

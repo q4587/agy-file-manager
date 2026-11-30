@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFallbackText, startExplorerServer } from '../lib/web-ui.mjs';
+import { buildFallbackText, renderExplorerHtml, startExplorerServer } from '../lib/web-ui.mjs';
 import { probeCdpStatus, selectTargetPage } from '../lib/cdp-inserter.mjs';
 
 test('explorer HTTP API enforces token and handles tree, preview, insert, cdp-status, and relaunch', async () => {
@@ -140,6 +140,17 @@ test('buildFallbackText and probeCdpStatus handle missing port file and snippets
   assert.equal(status.cdpReady, false);
   assert.equal(status.reason, 'port-file-missing');
   assert.equal(status.powertoolsEnabled, false);
+});
+
+test('renderExplorerHtml embeds valid shared UI script and SVG brand markers', () => {
+  const html = renderExplorerHtml({ defaultRoot: '/tmp/demo' });
+  assert.match(html, /agy-fm-surface/);
+  assert.match(html, /__agyFileManagerUi/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length >= 1);
+  for (const [, code] of scripts) {
+    assert.doesNotThrow(() => new Function(code));
+  }
 });
 
 test('selectTargetPage prefers exact conversation hub page', () => {
