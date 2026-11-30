@@ -1,7 +1,7 @@
 {
   "name": "agy-file-manager",
   "displayName": "Agy File Manager",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "logo": "assets/logo.svg",
   "description": "Independent Sidecar file tree browser, file previewer, and composer @mention / attachment inserter."
 }
