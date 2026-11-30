@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { startCdpUiHost } from '../../lib/cdp-ui-host.mjs';
 import { startExplorerServer } from '../../lib/web-ui.mjs';
 
 const isDirectRun = (() => {
@@ -16,7 +17,9 @@ if (isDirectRun) {
     port: Number(process.env.ANTIGRAVITY_SIDECAR_WEB_PORT || 0),
     token: process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN || ''
   });
+  const stopCdpHost = startCdpUiHost();
   const shutdown = async () => {
+    await stopCdpHost();
     await srv.close();
     process.exit(0);
   };
