@@ -188,8 +188,26 @@ test('shared highlightCodeLine highlights JS/Vue/JSON cleanly and skips >2000 ch
   const prevUi = globalThis.__agyFileManagerUi;
   delete globalThis.__agyFileManagerUi;
   try {
+    // Stale __agyFileManagerUi from an older version must be replaced when helpers re-run.
+    globalThis.__agyFileManagerUi = { stale: true };
     new Function(SHARED_UI_HELPERS_SOURCE)();
     const ui = globalThis.__agyFileManagerUi;
+    assert.equal(ui.stale, undefined);
+    const icons = [
+      'caret', 'vscode', 'antigravity-ide', 'terminal', 'finder', 'more',
+      'folder-tree', 'folder-open', 'search', 'refresh', 'folder-plus',
+      'file-plus', 'close', 'chevron', 'insert', 'copy', 'duplicate',
+      'paste', 'edit', 'trash', 'star', 'star-filled', 'locate', 'diff',
+      'check-square', 'eye'
+    ];
+    const fallbackSvg = ui.toolbarIcon('nonexistent-icon-xyz', 14);
+    const seen = new Set();
+    for (const name of icons) {
+      const svg = ui.toolbarIcon(name, 14);
+      assert.notEqual(svg, fallbackSvg, `icon ${name} fell back to circle`);
+      assert.ok(!seen.has(svg), `icon ${name} duplicated another icon`);
+      seen.add(svg);
+    }
     assert.match(ui.highlightCodeLine('const x = fn("hi");', '.ts'), /agy-fm-tok-kw/);
     assert.match(ui.highlightCodeLine('const x = fn("hi");', '.ts'), /agy-fm-tok-fn/);
     assert.match(ui.highlightCodeLine('<div class="a">', '.vue'), /agy-fm-tok-tag/);
