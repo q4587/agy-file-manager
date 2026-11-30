@@ -2,7 +2,7 @@
 
 **Agy File Manager** 是一款完全独立运行的 Antigravity 文件树与工作区增强插件，提供类 IDE 的工作区文件树、Git 变动与 Diff 预览、全文内容搜索、2MB+ 大 JSON 分页格式化、代码语法高亮、文件增删改与系统剪贴板实体拷贝，以及一键向对话输入框插入 `@文件` / `@目录` / 代码片段 / 图片附件等能力。
 
-- **源码目录**：`~/Documents/agy-file-manager`（脱离 `~/.gemini`，防止清理配置目录时误删）
+- **源码目录**：可放在任意本地目录（建议脱离 `~/.gemini`，防止清理配置目录时误删）
 - **运行目录**：`~/.gemini/config/plugins/agy-file-manager`
 - **数据目录**：`~/.gemini/antigravity/plugin_data/agy-file-manager/settings.json`
 - **独立隔离**：不修改、不依赖 `agy-powertools` 或其他插件，也不会改动 `/Applications/Antigravity.app` 原应用。
@@ -12,15 +12,15 @@
 ## 一、安装、更新与卸载
 
 ### 安装 / 覆盖更新
+在插件源码仓库根目录执行：
 ```sh
-cd ~/Documents/agy-file-manager
 sh ./install.sh
 ```
 > 覆盖安装会保留收藏与设置，不会强制关闭客户端。安装后请使用 **`Cmd+Q` 完全退出并重启 Antigravity** 生效。
 
 ### 卸载
+在插件源码仓库根目录执行：
 ```sh
-cd ~/Documents/agy-file-manager
 sh ./uninstall.sh
 ```
 卸载仅移除 `agy-file-manager` 自身文件与配置注册项，不影响其他插件与对话数据。
@@ -109,8 +109,8 @@ Antigravity 原生通过直接点击图标打开时默认不带 `--remote-debugg
 
 ## 六、开发与测试
 
+在插件源码仓库根目录执行：
 ```sh
-cd ~/Documents/agy-file-manager
 npm test
 ```
 当前测试套件包含 24 项单元测试，覆盖目录树与路径越权防护、分段预览、大 JSON 缓存分页、Git Diff、内容搜索、文件 CRUD、系统剪贴板与独立直启器、图标包与语法校验。
