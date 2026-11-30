@@ -45,6 +45,14 @@ test('openInExternalApp passes line numbers to editors and parent dir to termina
   };
 
   try {
+    const rRoot = openInExternalApp(ws, '', 'vscode', {
+      platform: 'darwin',
+      exists: p => existing.has(p),
+      spawnImpl
+    });
+    assert.equal(rRoot.ok, true);
+    assert.deepEqual(calls[0].args, [rRoot.path]);
+
     const r1 = openInExternalApp(ws, 'src/index.js', 'vscode', {
       line: 12,
       platform: 'darwin',
@@ -52,7 +60,7 @@ test('openInExternalApp passes line numbers to editors and parent dir to termina
       spawnImpl
     });
     assert.equal(r1.ok, true);
-    assert.deepEqual(calls[0].args, ['-g', `${r1.path}:12:1`]);
+    assert.deepEqual(calls[1].args, ['-g', `${r1.path}:12:1`]);
 
     const r2 = openInExternalApp(ws, 'src/index.js', 'antigravity-ide', {
       line: 5,
@@ -61,7 +69,7 @@ test('openInExternalApp passes line numbers to editors and parent dir to termina
       spawnImpl
     });
     assert.equal(r2.ok, true);
-    assert.deepEqual(calls[1].args, ['-g', `${r2.path}:5:1`]);
+    assert.deepEqual(calls[2].args, ['-g', `${r2.path}:5:1`]);
 
     const r3 = openInExternalApp(ws, 'src/index.js', 'terminal', {
       platform: 'darwin',
@@ -69,8 +77,8 @@ test('openInExternalApp passes line numbers to editors and parent dir to termina
       spawnImpl
     });
     assert.equal(r3.ok, true);
-    assert.equal(calls[2].cmd, '/usr/bin/open');
-    assert.equal(calls[2].args[2], r3.path);
+    assert.equal(calls[3].cmd, '/usr/bin/open');
+    assert.equal(calls[3].args[2], r3.path);
     assert.match(r3.path, /\/src$/);
 
     assert.throws(() => openInExternalApp(ws, '../outside', 'vscode', {

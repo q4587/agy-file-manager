@@ -87,6 +87,12 @@ test('readPreview detects markdown, text truncation, images, and binary files', 
 test('prepareAttach produces mention, media, and snippet payloads', () => {
   const { ws, cleanup } = makeFixture();
   try {
+    const rootPayload = prepareAttach(ws, '');
+    assert.equal(rootPayload.mode, 'mention');
+    assert.equal(rootPayload.isDirectory, true);
+    assert.equal(rootPayload.relPath, '');
+    assert.equal(rootPayload.name, 'workspace');
+
     const dirPayload = prepareAttach(ws, 'src');
     assert.equal(dirPayload.mode, 'mention');
     assert.equal(dirPayload.isDirectory, true);
