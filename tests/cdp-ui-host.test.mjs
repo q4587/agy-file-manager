@@ -10,6 +10,7 @@ test('buildRendererSource generates syntactically valid browser script', () => {
   assert.match(src, /__agyFileManager/);
   assert.match(src, /agy-file-manager-titlebar-btn/);
   assert.match(src, /agy-file-manager-settings-trigger/);
+  assert.match(src, /toolbarIcon\('folder-tree',\s*16\)/);
   assert.match(src, /OBSERVER_IGNORE_SELECTOR/);
   assert.match(src, /在文件树中打开/);
   assert.match(src, /最近变动/);
@@ -64,6 +65,10 @@ test('handleRendererRpc dispatches fs and panel state methods', async () => {
     assert.ok(Object.keys(iconBundle.svgs || {}).length >= 200);
     assert.equal(iconBundle.folderNames.src, 'folder-orange-code');
     assert.equal(iconBundle.fileNames['package.json'], 'node');
+
+    const launcherSt = await handleRendererRpc({ method: 'launcher.status', params: {} }, state);
+    assert.equal(typeof launcherSt.exists, 'boolean');
+    assert.equal(typeof launcherSt.manualCommand, 'string');
 
     await assert.rejects(() => handleRendererRpc({ method: 'unknown.op' }, state), /未知方法/);
   } finally {
