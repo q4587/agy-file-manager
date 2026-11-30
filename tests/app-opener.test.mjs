@@ -24,6 +24,10 @@ test('resolveExternalApp locates VS Code, Antigravity IDE, and Terminal on macOS
   const term = resolveExternalApp('terminal', { platform: 'darwin', exists, env: {} });
   assert.equal(term?.mode, 'mac-terminal');
   assert.match(term.command, /Terminal\.app$/);
+
+  const finder = resolveExternalApp('finder', { platform: 'darwin', exists, env: {} });
+  assert.equal(finder?.mode, 'mac-finder');
+  assert.equal(finder.command, '/usr/bin/open');
 });
 
 test('openInExternalApp passes line numbers to editors and parent dir to terminal', () => {

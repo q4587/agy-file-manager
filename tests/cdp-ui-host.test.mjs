@@ -30,10 +30,21 @@ test('handleRendererRpc dispatches fs and panel state methods', async () => {
     assert.equal(recent.recentFiles[0].name, 'index.ts');
 
     const apps = await handleRendererRpc({ method: 'app.list', params: {} }, state);
-    assert.equal(apps.apps.length, 3);
+    assert.equal(apps.apps.length, 4);
 
     const search = await handleRendererRpc({ method: 'fs.search', params: { root: ws, q: 'index' } }, state);
     assert.equal(search.results.length, 1);
+
+    const contentSearch = await handleRendererRpc({ method: 'fs.searchContent', params: { root: ws, q: 'export const' } }, state);
+    assert.equal(contentSearch.matches.length, 1);
+    assert.equal(contentSearch.matches[0].line, 1);
+
+    const created = await handleRendererRpc({ method: 'fs.create', params: { root: ws, parentPath: '', name: 'extra.ts' } }, state);
+    assert.equal(created.relPath, 'extra.ts');
+    const dup = await handleRendererRpc({ method: 'fs.duplicate', params: { root: ws, path: 'extra.ts' } }, state);
+    assert.equal(dup.name, 'extra copy.ts');
+    const renamed = await handleRendererRpc({ method: 'fs.rename', params: { root: ws, path: dup.relPath, newName: 'renamed.ts' } }, state);
+    assert.equal(renamed.relPath, 'renamed.ts');
 
     const preview = await handleRendererRpc({ method: 'fs.preview', params: { root: ws, path: 'index.ts' } }, state);
     assert.equal(preview.kind, 'text');
