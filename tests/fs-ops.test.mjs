@@ -121,10 +121,10 @@ test('readGitDiff and prepareDiffAttach return diff lines for modified and untra
   }
 });
 
-test('copyFileToSystemClipboard invokes platform clipboard command cleanly', () => {
+test('copyFileToSystemClipboard supports single file/folder and multiple paths', () => {
   const base = mkdtempSync(join(tmpdir(), 'agy-fm-clip-'));
   const ws = join(base, 'ws');
-  mkdirSync(ws, { recursive: true });
+  mkdirSync(join(ws, 'dir'), { recursive: true });
   writeFileSync(join(ws, 'clip.txt'), 'abc');
 
   const calls = [];
@@ -134,9 +134,19 @@ test('copyFileToSystemClipboard invokes platform clipboard command cleanly', () 
       execSyncImpl: (cmd, args) => { calls.push({ cmd, args }); }
     });
     assert.equal(res.ok, true);
+    assert.equal(res.count, 1);
     assert.equal(res.name, 'clip.txt');
     assert.equal(calls[0].cmd, '/usr/bin/osascript');
     assert.match(calls[0].args[calls[0].args.length - 1], /clip\.txt$/);
+
+    const multiRes = copyFileToSystemClipboard(ws, ['clip.txt', 'dir'], {
+      platform: 'darwin',
+      execSyncImpl: (cmd, args) => { calls.push({ cmd, args }); }
+    });
+    assert.equal(multiRes.ok, true);
+    assert.equal(multiRes.count, 2);
+    assert.equal(multiRes.paths.length, 2);
+    assert.match(calls[1].args.join(' '), /NSFilenamesPboardType/);
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
