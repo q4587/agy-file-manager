@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getSettings, listFavorites, toggleFavorite, updateSettings } from '../lib/settings-store.mjs';
+import { deleteTag, getSettings, listFavorites, setProjectTags, toggleFavorite, updateSettings, upsertTag } from '../lib/settings-store.mjs';
 import { createWorkspaceWatcher } from '../lib/fs-watcher.mjs';
 
 test('toggleFavorite persists favorites atomically under home plugin_data', () => {
@@ -36,6 +36,40 @@ test('toggleFavorite persists favorites atomically under home plugin_data', () =
     assert.equal(updated.options.previewChunkKB, 256);
     assert.equal(updated.options.autoRefreshOnFsChange, false);
     assert.equal(getSettings({ home: fakeHome }).options.previewChunkKB, 256);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('upsertTag, setProjectTags, and deleteTag persist safely alongside settings updates', () => {
+  const base = mkdtempSync(join(tmpdir(), 'agy-fm-tags-'));
+  const fakeHome = join(base, 'home');
+  mkdirSync(fakeHome, { recursive: true });
+
+  try {
+    const created = upsertTag({ name: 'Frontend', color: 'emerald' }, { home: fakeHome });
+    assert.equal(created.tag.name, 'Frontend');
+    assert.equal(created.tag.color, 'emerald');
+    assert.equal(created.tags.length, 1);
+
+    // Case-insensitive duplicate reuses id and updates color
+    const updatedTag = upsertTag({ name: 'frontend', color: 'violet' }, { home: fakeHome });
+    assert.equal(updatedTag.tags.length, 1);
+    assert.equal(updatedTag.tag.id, created.tag.id);
+    assert.equal(updatedTag.tag.color, 'violet');
+
+    const second = upsertTag({ name: 'Urgent', color: 'rose' }, { home: fakeHome });
+    const assigned = setProjectTags('file:///proj-a', [created.tag.id, second.tag.id, 'nonexistent'], { home: fakeHome });
+    assert.deepEqual(assigned.tagIds, [created.tag.id, second.tag.id]);
+
+    // Updating options must not wipe tags or projectTags
+    const afterOpt = updateSettings({ previewChunkKB: 256 }, { home: fakeHome });
+    assert.equal(afterOpt.tags.length, 2);
+    assert.deepEqual(afterOpt.projectTags['file:///proj-a'], [created.tag.id, second.tag.id]);
+
+    const afterDel = deleteTag(created.tag.id, { home: fakeHome });
+    assert.equal(afterDel.tags.length, 1);
+    assert.deepEqual(afterDel.projectTags['file:///proj-a'], [second.tag.id]);
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

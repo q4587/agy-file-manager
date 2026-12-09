@@ -10,6 +10,15 @@ test('buildRendererSource generates syntactically valid browser script', () => {
   assert.match(src, /__agyFileManager/);
   assert.match(src, /agy-file-manager-titlebar-btn/);
   assert.match(src, /agy-file-manager-settings-trigger/);
+  assert.match(src, /agy-file-manager-project-tags/);
+  assert.match(src, /project-tag-filter/);
+  assert.match(src, /openProjectTagModal/);
+  assert.match(src, /isTagHidden/);
+  assert.match(src, /data-agy-fm-tag-hidden/);
+  assert.match(src, /getRowLabelText/);
+  assert.match(src, /data-agy-fm-project-list/);
+  assert.match(src, /resolveSidebarSettingsTarget/);
+  assert.match(src, /group\/plugin-row/);
   assert.match(src, /toolbarIcon\('folder-tree',\s*16\)/);
   assert.match(src, /OBSERVER_IGNORE_SELECTOR/);
   assert.match(src, /在文件树中打开/);
@@ -69,6 +78,14 @@ test('handleRendererRpc dispatches fs and panel state methods', async () => {
     const launcherSt = await handleRendererRpc({ method: 'launcher.status', params: {} }, state);
     assert.equal(typeof launcherSt.exists, 'boolean');
     assert.equal(typeof launcherSt.manualCommand, 'string');
+
+    const createdTag = await handleRendererRpc({ method: 'tags.upsert', params: { name: 'Core', color: 'cyan' } }, state);
+    assert.equal(createdTag.tag.name, 'Core');
+    const projSet = await handleRendererRpc({ method: 'tags.setProject', params: { projectKey: ws, tagIds: [createdTag.tag.id] } }, state);
+    assert.deepEqual(projSet.tagIds, [createdTag.tag.id]);
+    const listedTags = await handleRendererRpc({ method: 'tags.list', params: {} }, state);
+    assert.ok(listedTags.tags.some(t => t.id === createdTag.tag.id));
+    await handleRendererRpc({ method: 'tags.delete', params: { id: createdTag.tag.id } }, state);
 
     await assert.rejects(() => handleRendererRpc({ method: 'unknown.op' }, state), /未知方法/);
   } finally {
